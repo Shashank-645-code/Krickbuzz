@@ -12,7 +12,7 @@
                                     |                                         |
                            +--------v---------+                     +---------v--------+
                            |  Prisma ORM      |                     |  Redis Pub/Sub   |
-                           |  (SQLite / PG)   |                     |  (Optional G1)   |
+                           |  (PostgreSQL)   |                     |  (Optional G1)   |
                            +------------------+                     +------------------+
 ```
 
@@ -35,3 +35,11 @@ The LLM is never asked to compute statistics or read raw ball logs. Instead, `ag
 At 100,000 concurrent WebSocket connections, a single Node.js process hits OS file-descriptor limits, event-loop saturation during JSON serialization/fanout, and database connection pool exhaustion when thousands of reconnecting clients query `Ball` simultaneously. To scale horizontally:
 1. Run multiple stateless server instances behind a sticky/WebSocket-capable load balancer, connected via **Redis Pub/Sub** (`REDIS_URL`) so a ball emitted on one instance fans out to all instances.
 2. Cache recent balls in a **Redis Sorted Set** (`ZADD match:<id>:balls <seq> <json>`) so reconnect replays (`ZRANGEBYSCORE`) are served from memory in sub-millisecond time without hitting PostgreSQL.
+
+## Design trade-offs
+
+- **PostgreSQL and Prisma** keep match, ball and prediction data in one relational store. Replay queries are ordered by sequence number, which keeps the implementation simple at the cost of database load during reconnect bursts.
+- **In-process WebSocket rooms** provide immediate local fanout. Optional Redis Pub/Sub forwards events between instances. Redis sorted-set replay caching described above is a scaling proposal and is not implemented.
+- **The demo simulator** runs on a timer in the server process. Running multiple simulator instances would require coordination to avoid competing writes.
+- **AI fallback** keeps commentary available when an LLM key is absent or a request fails. Deterministic output is less varied than model-generated commentary.
+- **Broadcast before persistence** reduces perceived latency but a failed write can leave a client with a delivery that is absent from a later replay.

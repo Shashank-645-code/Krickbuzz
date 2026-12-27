@@ -30,7 +30,7 @@ node server/scripts/verify-contract.js
 ```
 
 ## Environment Variables (`.env.example`)
-- `DATABASE_URL`: SQLite (`file:./dev.db`) for local dev, or PostgreSQL (`postgresql://...`) for Neon/Supabase in production.
+- `DATABASE_URL`: PostgreSQL connection URI for the configured Prisma provider, locally or in production.
 - `JWT_SECRET`: Secret key for signing JWTs.
 - `PORT`: HTTP/WS port (default `5000`).
 - `LLM_PROVIDER`: `gemini` (Gemini 2.5 Flash) or `groq` (`llama-3.1-8b-instant`).
